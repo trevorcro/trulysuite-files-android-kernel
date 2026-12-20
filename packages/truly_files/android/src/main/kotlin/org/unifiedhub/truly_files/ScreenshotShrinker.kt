@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.IBinder
 import android.provider.MediaStore
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import org.json.JSONArray
@@ -452,8 +453,14 @@ class ShrinkService : Service() {
             else -> 0
         }
         try {
-            ServiceCompat.startForeground(this, ID, note("Starting", 0, 0), type)
+            // Android's own call, not ServiceCompat's: that one drops every
+            // type it does not know, mediaProcessing among them (androidx
+            // core 1.13 to 1.18), which left no type at all, and Android
+            // refused the service (found 2026-12-20).
+            val starting = note("Starting", 0, 0)
+            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, starting, type) else startForeground(ID, starting)
         } catch (e: Exception) {
+            Log.e("ShrinkService", "not started", e)
             stopSelf()
             return START_NOT_STICKY
         }
